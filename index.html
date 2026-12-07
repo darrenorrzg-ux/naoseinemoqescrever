@@ -483,7 +483,7 @@
         </div>
 
         <div class="bg-white p-3 rounded-2xl shadow-md border-2 border-gray-200">
-          <!-- A imagem do QR Code agora carrega o link exato do Catbox -->
+          <!-- A imagem do QR Code agora carrega o link exato do Pomf Lain -->
           <img id="pixQrImage" src="" alt="QR Code Pix" class="w-52 h-52 object-contain" />
         </div>
 
@@ -574,12 +574,12 @@
     const SUPPORT_WHATSAPP = 'https://wa.me/5583993266361';
     const SUPPORT_NUMBER = '+55 83 993266361';
 
-    // LINKS DO CATBOX EXATOS PASSADOS POR VOCÊ
+    // LINKS DO POMF.LAIN.LA EXATOS PASSADOS POR VOCÊ
     const qrCodes = {
-      '29.90': 'https://files.catbox.moe/dx17tx.jpg',
-      '39.90': 'ttps://files.catbox.moe/9rssvc.jpg',
-      '44.99': 'https://files.catbox.moe/hprlaj.jpg',
-      '89.90': 'https://files.catbox.moe/mpena3.jpg'
+      '29.90': 'https://pomf2.lain.la/f/fvbqiwry.jpg',
+      '39.90': 'https://pomf2.lain.la/f/mrfzd3o7.jpg',
+      '44.99': 'https://pomf2.lain.la/f/uzww58sx.jpg',
+      '89.90': 'https://pomf2.lain.la/f/gxok8ion.jpg'
     };
 
     let currentPlan = {
@@ -701,27 +701,65 @@
       const qrImageUrl = qrCodes[currentPlan.amount.toFixed(2)];
       const qrImgElement = document.getElementById('pixQrImage');
       
+      // Define um onerror para gerar o QR Code na hora caso a imagem do Pomf falhe
+      qrImgElement.onerror = function() {
+        this.onerror = null; // evita loop infinito
+        this.src = 'https://api.qrserver.com/v1/create-qr-code/?size=208x208&data=' + encodeURIComponent(PIX_KEY);
+      };
+
       if (qrImageUrl) {
         qrImgElement.src = qrImageUrl;
-        qrImgElement.classList.remove('hidden');
       } else {
-        // Fallback caso não encontre o QR code específico
         qrImgElement.src = 'https://api.qrserver.com/v1/create-qr-code/?size=208x208&data=' + encodeURIComponent(PIX_KEY);
-        qrImgElement.classList.remove('hidden');
       }
+      
+      qrImgElement.classList.remove('hidden');
 
       jaPagueiCount = 0;
       verificarCount = 0;
       lucide.createIcons();
     }
 
+    // Função para copiar a chave Pix com fallback universal
     function copyPixKey() {
-      navigator.clipboard.writeText(PIX_KEY);
+      const key = PIX_KEY;
       const btnText = document.getElementById('btnCopyText');
-      btnText.innerText = '✓ Chave copiada!';
-      setTimeout(() => {
-        btnText.innerText = 'Copiar chave Pix';
-      }, 3500);
+
+      function showCopied() {
+        btnText.innerText = '✓ Chave copiada!';
+        setTimeout(() => { btnText.innerText = 'Copiar chave Pix'; }, 3500);
+      }
+      function showManual() {
+        btnText.innerText = '⚠ Copie manualmente';
+        setTimeout(() => { btnText.innerText = 'Copiar chave Pix'; }, 3500);
+      }
+
+      function fallbackCopy() {
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = key;
+          textarea.style.position = 'fixed';
+          textarea.style.top = '0';
+          textarea.style.left = '0';
+          textarea.style.opacity = '0';
+          textarea.setAttribute('readonly', '');
+          document.body.appendChild(textarea);
+          textarea.focus();
+          textarea.select();
+          textarea.setSelectionRange(0, key.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(textarea);
+          if (ok) showCopied(); else showManual();
+        } catch (e) {
+          showManual();
+        }
+      }
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(key).then(showCopied).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
     }
 
     function handleJaPaguei() {
